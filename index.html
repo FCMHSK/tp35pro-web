@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TP35 Pro" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <title>TP35 Pro Web · WebHID 控制台</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Sticky Frosted Top Navigation -->
+  <header class="topnav">
+    <div class="topnav-inner">
+      <div class="topnav-left">
+        <span class="nav-brand">TP35 Pro Web</span>
+        <span class="status-pill disconnected" id="status-pill">
+          <span class="status-dot"></span>
+          <span id="status-text" data-i18n="statusDisconnected">未连接</span>
+        </span>
+      </div>
+      <div class="topnav-right">
+        <button class="nav-circle-btn" id="btn-lang" title="Language / 语言">中</button>
+        <button class="nav-circle-btn" id="btn-help" title="使用引导">?</button>
+        <button class="nav-cta-btn" id="btn-connect">
+          <svg id="icon-connect" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22v-5"/>
+            <path d="M9 8V2"/>
+            <path d="M15 8V2"/>
+            <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>
+          </svg>
+          <svg id="icon-disconnect" class="hidden" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m19 5 3-3"/>
+            <path d="m2 22 3-3"/>
+            <path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/>
+            <path d="M7.5 13.5 10 11"/>
+            <path d="M10.5 16.5 13 14"/>
+            <path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/>
+          </svg>
+          <span id="btn-connect-label" data-i18n="btnConnect">连接真机</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Single-Column Container -->
+  <main class="container">
+    <!-- WebHID Compatibility Notice -->
+    <div class="notice-banner hidden" id="hid-warning">
+      <span class="notice-dot">!</span>
+      <span data-i18n="hidWarning">当前浏览器不支持 WebHID（请使用 Chrome / Edge 并通过 localhost 或 HTTPS 打开）。可先点击「演示模式」完整体验界面。</span>
+    </div>
+
+    <!-- ==================== TAB 1: 设备 (Device) ==================== -->
+    <section class="tab-view active" id="view-device" role="tabpanel">
+      <div class="page-head">
+        <h1 class="large-title" data-i18n="devicePageTitle">我的设备</h1>
+        <p class="page-subtitle" data-i18n="devicePageSub">非官方 · 纯本地 WebHID 控制工具，免登录</p>
+      </div>
+
+      <!-- Hero Hardware Stage Card -->
+      <div class="card hero-card" id="hero-card">
+        <div class="hero-top-row">
+          <span class="hero-badge" id="hero-status-badge">
+            <span class="badge-dot"></span>
+            <span id="hero-status-text">Class-AB · 低增益</span>
+          </span>
+          <span class="hero-pill" id="hero-preset-pill">HiFi Music</span>
+        </div>
+
+        <div class="hero-stage">
+          <!-- Left: Circular Telemetry Ring -->
+          <div class="telemetry-wrap">
+            <div class="telemetry-ring" id="telemetry-ring">
+              <svg viewBox="0 0 120 120" class="ring-svg" aria-hidden="true">
+                <circle class="ring-track" cx="60" cy="60" r="50" />
+                <circle class="ring-progress" id="ring-progress" cx="60" cy="60" r="50" />
+              </svg>
+              <div class="ring-center">
+                <div class="ring-val" id="ring-gain-val">LOW</div>
+                <div class="ring-sub" id="ring-mode-val">Class-AB</div>
+              </div>
+            </div>
+            <div class="ring-caption" id="ring-filter-caption">FAST-LL</div>
+            <div class="ring-meta" id="ring-pregain-caption">Pre-Gain 0 dB</div>
+          </div>
+
+          <!-- Right: High-Res Photorealistic EPZ TP35 Pro Hero Render -->
+          <div class="dac-stage" id="dac-stage">
+            <div class="pulse-ring r1" aria-hidden="true"></div>
+            <div class="pulse-ring r2" aria-hidden="true"></div>
+            <img src="assets/tp35pro-dark.jpg" alt="EPZ TP35 Pro" class="dac-photo dark-only" draggable="false" />
+            <img src="assets/tp35pro-light.jpg" alt="EPZ TP35 Pro" class="dac-photo light-only" draggable="false" />
+          </div>
+        </div>
+
+        <!-- Integrated Hardware Status Sub-card -->
+        <div class="hero-status-bar">
+          <div class="hero-status-left">
+            <div class="fw-ring" aria-hidden="true">
+              <span class="fw-dot" id="fw-dot"></span>
+            </div>
+            <div>
+              <div class="hero-status-title">
+                <span id="meta-fw">FW --</span>
+                <span class="muted-sep">·</span>
+                <span id="hero-spec-text">32-bit/384kHz</span>
+              </div>
+              <div class="hero-status-sub" id="hero-sub-detail">双 CS43198 · 0x3302:0x43E6</div>
+            </div>
+          </div>
+          <button class="pill-btn pill-amber" id="btn-hero-flash" data-i18n="btnQuickFlash">写入 Flash</button>
+        </div>
+      </div>
+
+      <!-- DAC Hardware Controls Card -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" data-i18n="dacHwTitle">DAC 硬件输出</h2>
+            <p class="card-sub" data-i18n="dacHwSub">修改后立即通过 WebHID 写入 TP35 Pro 硬件</p>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span data-i18n="dacWorkModeTitle">工作模式</span>
+            <small data-i18n="dacWorkModeShort">Class-AB 更稳 · Class-H 省电</small>
+          </div>
+          <div class="segmented" id="dac-mode-group">
+            <button class="seg-btn" data-mode="0">Class-H</button>
+            <button class="seg-btn active" data-mode="1">Class-AB</button>
+          </div>
+        </div>
+
+        <div class="hairline"></div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span data-i18n="outGainTitle">输出增益</span>
+            <small data-i18n="outGainShort">耳塞选 Low · 大耳选 High</small>
+          </div>
+          <div class="segmented" id="dac-gain-group">
+            <button class="seg-btn active" data-gain="0">Low</button>
+            <button class="seg-btn" data-gain="1">High</button>
+          </div>
+        </div>
+
+        <div class="hairline"></div>
+
+        <div class="control-block-flat">
+          <div class="control-head-line">
+            <span class="control-title-sm" data-i18n="balanceTitle">左右声道平衡</span>
+            <div class="inline-end">
+              <span class="mono-accent" id="balance-value">居中 (0 dB)</span>
+              <button class="link-btn" id="btn-balance-center" data-i18n="btnCenter">居中</button>
+            </div>
+          </div>
+          <div class="slider-line">
+            <span class="end-cap">L</span>
+            <input type="range" class="ios-slider" id="balance-slider" min="-15" max="15" step="1" value="0" />
+            <span class="end-cap">R</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5-Tile DAC Digital Filter Picker -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" data-i18n="dacFilterTitle">数字滤波器</h2>
+            <p class="card-sub" id="dac-filter-desc">声音暖厚有力，适合人声与慢节奏音乐</p>
+          </div>
+        </div>
+        <div class="filter-tile-row" id="dac-filter-tiles"></div>
+        <div class="canvas-wrap dac-canvas-wrap">
+          <canvas id="dac-filter-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Quick EQ Preset Strip -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" data-i18n="quickPresetTitle">快捷 EQ 预设</h2>
+            <p class="card-sub" data-i18n="quickPresetSub">点击即切换试听，进入「调音」页可精调 10 段曲线</p>
+          </div>
+          <button class="link-btn" id="btn-goto-eq" data-i18n="gotoEq">去精调 ›</button>
+        </div>
+        <div class="quick-preset-scroll" id="quick-preset-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 调音 (PEQ) ==================== -->
+    <section class="tab-view" id="view-eq" role="tabpanel">
+      <div class="page-head">
+        <div class="title-with-chip">
+          <h1 class="large-title" data-i18n="eqPageTitle">参数均衡器</h1>
+          <span class="chip-pill" id="active-preset-badge">HiFi Music · #3</span>
+        </div>
+        <p class="page-subtitle" data-i18n="eqPageSub">10 段硬件 PEQ · DSP 96 kHz · 写入 Flash 后插手机生效</p>
+      </div>
+
+      <!-- Interactive EQ Curve Card -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title" data-i18n="eqCurveTitle">频响曲线</h2>
+          <span class="card-sub-inline" data-i18n="eqDragHint">可拖动节点调整</span>
+        </div>
+        <div class="canvas-wrap eq-canvas-wrap">
+          <canvas id="eq-canvas"></canvas>
+        </div>
+
+        <div class="control-block-flat mt-md">
+          <div class="control-head-line">
+            <span class="control-title-sm" data-i18n="preGainLabel">总增益 Pre-Gain</span>
+            <div class="inline-end">
+              <span class="mono-accent" id="eq-offset-value">0 dB</span>
+              <button class="link-btn" id="btn-offset-zero" data-i18n="btnZero">归零</button>
+            </div>
+          </div>
+          <div class="slider-line">
+            <span class="end-cap">-16</span>
+            <input type="range" class="ios-slider" id="eq-offset-slider" min="-16" max="6" step="1" value="0" />
+            <span class="end-cap">+6</span>
+          </div>
+        </div>
+
+        <div class="hairline"></div>
+
+        <div class="switch-row">
+          <span data-i18n="liveRamLabel">拖动时实时写入 RAM 试听</span>
+          <label class="ios-switch">
+            <input type="checkbox" id="toggle-live-ram" />
+            <span class="switch-track"></span>
+          </label>
+        </div>
+
+        <div class="action-btn-row">
+          <button class="pill-btn pill-soft" id="btn-apply-ram" data-i18n="btnApplyRam">应用到内存 (试听)</button>
+          <button class="pill-btn pill-amber" id="btn-save-flash" data-i18n="btnSaveFlash">写入硬件 Flash</button>
+          <button class="pill-btn pill-neutral" id="btn-flat-eq" data-i18n="btnFlatEq">平直归零</button>
+        </div>
+
+        <div class="flash-progress hidden" id="flash-progress">
+          <div class="flash-progress-track">
+            <div class="flash-progress-fill" id="flash-progress-fill"></div>
+          </div>
+          <span class="flash-progress-text" id="flash-progress-text">正在写入...</span>
+        </div>
+      </div>
+
+      <!-- 10-Band Focused Editor + Collapsible Overview -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title" data-i18n="bandsTitle">10 段精调</h2>
+          <button class="link-btn" id="btn-toggle-all-bands" data-i18n="expandAllBands">展开全部 10 段</button>
+        </div>
+
+        <!-- Horizontal 10-band selector pills -->
+        <div class="band-pill-grid" id="band-pill-grid"></div>
+
+        <!-- Single Focused Band Editor -->
+        <div class="focused-band-panel" id="focused-band-panel">
+          <div class="focused-head">
+            <span class="focused-title" id="focused-band-title">Band 1</span>
+            <button class="link-btn" id="btn-focused-zero" data-i18n="btnBandZero">此段归零</button>
+          </div>
+
+          <div class="segmented filter-seg" id="focused-filter-seg">
+            <button class="seg-btn" data-ftype="2">PK</button>
+            <button class="seg-btn" data-ftype="1">LS</button>
+            <button class="seg-btn" data-ftype="3">HS</button>
+            <button class="seg-btn" data-ftype="4">LP</button>
+            <button class="seg-btn" data-ftype="5">HP</button>
+          </div>
+
+          <div class="focused-slider-group">
+            <div class="control-head-line">
+              <span class="control-title-sm" data-i18n="colFreq">频点 (Hz)</span>
+              <input type="number" class="ios-num" id="focused-freq-num" min="20" max="20000" step="1" />
+            </div>
+            <input type="range" class="ios-slider" id="focused-freq-slider" min="0" max="1000" step="1" />
+          </div>
+
+          <div class="focused-slider-group">
+            <div class="control-head-line">
+              <span class="control-title-sm" data-i18n="colQ">Q 值</span>
+              <input type="number" class="ios-num" id="focused-q-num" min="0.1" max="10" step="0.05" />
+            </div>
+            <input type="range" class="ios-slider" id="focused-q-slider" min="0.1" max="10" step="0.05" />
+          </div>
+
+          <div class="focused-slider-group">
+            <div class="control-head-line">
+              <span class="control-title-sm" data-i18n="colGain">增益 Gain (dB)</span>
+              <input type="number" class="ios-num" id="focused-gain-num" min="-10" max="10" step="0.1" />
+            </div>
+            <input type="range" class="ios-slider" id="focused-gain-slider" min="-10" max="10" step="0.1" />
+          </div>
+        </div>
+
+        <!-- Collapsible All-10-Bands Table -->
+        <div class="all-bands-wrap hidden" id="all-bands-wrap">
+          <table class="bands-table">
+            <thead>
+              <tr>
+                <th data-i18n="colBand">段</th>
+                <th data-i18n="colFilter">类型</th>
+                <th data-i18n="colFreq">Hz</th>
+                <th data-i18n="colQ">Q</th>
+                <th data-i18n="colGain">dB</th>
+              </tr>
+            </thead>
+            <tbody id="eq-bands-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Presets & Import/Export Card -->
+      <div class="card">
+        <div class="segmented three-col mb-md" id="preset-tabs">
+          <button class="seg-btn active" data-ptab="def" data-i18n="ptabDef">内置预设</button>
+          <button class="seg-btn" data-ptab="custom" data-i18n="ptabCustom">本地自定义</button>
+          <button class="seg-btn" data-ptab="io" data-i18n="ptabIo">导入导出</button>
+        </div>
+
+        <div class="preset-pane active" id="ptab-def">
+          <div class="sub-label" data-i18n="defSectionTitle">官方预设槽位 (DEF)</div>
+          <div class="preset-list" id="preset-list-def"></div>
+          <div class="sub-label mt-md" data-i18n="hifiSectionTitle">Hi-Fi 推荐曲线</div>
+          <div class="preset-list" id="preset-list-hifi"></div>
+        </div>
+
+        <div class="preset-pane" id="ptab-custom">
+          <div class="save-custom-row">
+            <input type="text" class="ios-text-input" id="custom-preset-name" maxlength="32" data-i18n-placeholder="customNamePh" placeholder="输入新预设名称..." />
+            <button class="pill-btn pill-blue" id="btn-save-custom" data-i18n="btnSaveCustom">保存</button>
+          </div>
+          <div class="preset-list" id="preset-list-custom"></div>
+        </div>
+
+        <div class="preset-pane" id="ptab-io">
+          <div class="io-row">
+            <div>
+              <div class="io-title" data-i18n="ioApoTitle">AutoEQ / EqualizerAPO (.txt)</div>
+              <div class="io-sub" data-i18n="ioApoSub">兼容 Squiglink / AutoEQ 导出格式</div>
+            </div>
+            <div class="io-btns">
+              <button class="pill-btn pill-soft btn-sm" id="btn-import-apo" data-i18n="btnImport">导入</button>
+              <button class="pill-btn pill-neutral btn-sm" id="btn-export-apo" data-i18n="btnExport">导出</button>
+            </div>
+            <input type="file" id="input-import-apo" accept=".txt,text/plain" class="hidden" />
+          </div>
+          <div class="hairline"></div>
+          <div class="io-row">
+            <div>
+              <div class="io-title" data-i18n="ioJsonTitle">本地预设备份 (JSON)</div>
+              <div class="io-sub" data-i18n="ioJsonSub">备份或迁移全部自定义预设</div>
+            </div>
+            <div class="io-btns">
+              <button class="pill-btn pill-soft btn-sm" id="btn-import-json" data-i18n="btnImport">导入</button>
+              <button class="pill-btn pill-neutral btn-sm" id="btn-export-json" data-i18n="btnExport">导出</button>
+            </div>
+            <input type="file" id="input-import-json" accept=".json,application/json" class="hidden" />
+          </div>
+          <div class="hairline"></div>
+          <div class="io-row col">
+            <div class="io-title" data-i18n="ioSyncTitle">可选：从 WalkPlay 同步官方预设</div>
+            <div class="io-sub" data-i18n="ioSyncHint">免登录拉取官方服务器上的 TP35 Pro 预设列表；若被跨域拦截或离线则保留本地预设。</div>
+            <button class="pill-btn pill-neutral btn-sm mt-xs" id="btn-sync-official" data-i18n="btnSyncOfficial">同步官方预设</button>
+            <div class="sync-status" id="sync-status"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Acoustic Test Signal Tool -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title" data-i18n="sigTitle">声学测试与本地试听</h2>
+          <button class="link-btn" id="btn-sig-stop" data-i18n="btnStop">停止</button>
+        </div>
+        <div class="sig-grid">
+          <button class="sig-btn" data-sig="pink" data-i18n="sigPink">粉红噪声</button>
+          <button class="sig-btn" data-sig="white" data-i18n="sigWhite">白噪声</button>
+          <button class="sig-btn" data-sig="sweep" data-i18n="sigSweep">扫频</button>
+          <button class="sig-btn" data-sig="lr" data-i18n="sigLr">左右声道</button>
+          <button class="sig-btn" data-sig="sine1k" data-i18n="sigSine">1kHz</button>
+          <button class="sig-btn" data-sig="file" id="btn-play-file" data-i18n="sigFile">本地音频</button>
+        </div>
+        <div class="sig-controls">
+          <div class="sig-vol">
+            <span data-i18n="sigVolLabel">音量</span>
+            <input type="range" class="ios-slider" id="sig-volume" min="0" max="1" step="0.01" value="0.25" />
+          </div>
+          <label class="toggle-mini">
+            <input type="checkbox" id="sig-loop" checked />
+            <span data-i18n="sigLoopLabel">循环</span>
+          </label>
+        </div>
+        <div class="file-row">
+          <button class="link-btn" id="btn-load-audio" data-i18n="btnLoadAudio">选择 MP3 / WAV / FLAC ›</button>
+          <span class="file-name" id="loaded-audio-name"></span>
+          <input type="file" id="input-audio-file" accept="audio/*" class="hidden" />
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 设置 (Settings) ==================== -->
+    <section class="tab-view" id="view-settings" role="tabpanel">
+      <div class="page-head">
+        <h1 class="large-title" data-i18n="settingsPageTitle">设置</h1>
+      </div>
+
+      <!-- Appearance Group -->
+      <div class="group-label" data-i18n="groupAppearance">外观与语言</div>
+      <div class="card grouped-card">
+        <div class="group-row">
+          <span class="group-row-title" data-i18n="themeTitle">主题</span>
+          <div class="segmented compact three-col" id="theme-seg">
+            <button class="seg-btn" data-theme="auto" data-i18n="themeAuto">跟随系统</button>
+            <button class="seg-btn" data-theme="light" data-i18n="themeLight">浅色</button>
+            <button class="seg-btn active" data-theme="dark" data-i18n="themeDark">深色</button>
+          </div>
+        </div>
+        <div class="hairline inset"></div>
+        <div class="group-row">
+          <span class="group-row-title" data-i18n="langTitle">语言</span>
+          <div class="segmented compact" id="lang-seg">
+            <button class="seg-btn active" data-lang="zh">中文</button>
+            <button class="seg-btn" data-lang="en">English</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MIC Group -->
+      <div class="group-label" data-i18n="groupMic">麦克风与监听</div>
+      <div class="card grouped-card">
+        <div class="group-row col">
+          <div class="control-head-line">
+            <span class="group-row-title" data-i18n="micOffsetTitle">麦克风增益偏置</span>
+            <span class="mono-accent" id="mic-offset-value">+7</span>
+          </div>
+          <div class="slider-line">
+            <span class="end-cap">-15</span>
+            <input type="range" class="ios-slider" id="mic-offset-slider" min="-15" max="15" step="1" value="7" />
+            <span class="end-cap">+15</span>
+          </div>
+          <div class="action-btn-row mt-xs">
+            <button class="pill-btn pill-soft btn-sm" id="btn-mic-apply" data-i18n="btnMicApply">实时应用</button>
+            <button class="pill-btn pill-amber btn-sm" id="btn-mic-save-flash" data-i18n="btnMicSaveFlash">写入 Flash</button>
+            <button class="pill-btn pill-neutral btn-sm" id="btn-mic-reset" data-i18n="btnReset">重置</button>
+          </div>
+          <p class="row-hint" data-i18n="micOffsetHint">TP35 Pro 仅在插入带麦 3.5mm TRRS 线控耳机时激活麦克风。</p>
+        </div>
+        <div class="hairline inset"></div>
+        <div class="group-row col">
+          <div class="control-head-line">
+            <span class="group-row-title" data-i18n="micMonitorTitle">本地电平监听 (Web Audio)</span>
+            <span class="chip-pill muted" id="mic-monitor-status" data-i18n="micOff">已关闭</span>
+          </div>
+          <div class="vu-panel">
+            <div class="vu-row"><span class="end-cap">L</span><div class="vu-track"><div class="vu-fill" id="vu-left"></div></div></div>
+            <div class="vu-row"><span class="end-cap">R</span><div class="vu-track"><div class="vu-fill" id="vu-right"></div></div></div>
+          </div>
+          <button class="pill-btn pill-blue btn-sm self-start" id="btn-mic-monitor" data-i18n="btnMicMonitorStart">开启电平监听</button>
+        </div>
+        <div class="hairline inset"></div>
+        <div class="group-row">
+          <span class="group-row-title" data-i18n="encTitle">AI ENC 降噪</span>
+          <span class="row-value muted" data-i18n="encUnsupported">硬件不支持</span>
+        </div>
+      </div>
+
+      <!-- Connection & Debug Group -->
+      <div class="group-label" data-i18n="groupDebug">连接与调试</div>
+      <div class="card grouped-card">
+        <button class="group-row action-row" id="btn-demo-row">
+          <span class="group-row-title" id="demo-row-label" data-i18n="demoRowStart">开启演示模式</span>
+          <span class="chevron">›</span>
+        </button>
+        <div class="hairline inset"></div>
+        <button class="group-row action-row" id="btn-help-row">
+          <span class="group-row-title" data-i18n="helpRow">使用引导</span>
+          <span class="chevron">›</span>
+        </button>
+        <div class="hairline inset"></div>
+        <button class="group-row action-row" id="btn-toggle-log">
+          <span class="group-row-title" data-i18n="logRow">HID 协议调试日志</span>
+          <span class="inline-end"><span class="chip-pill muted" id="log-count">0</span><span class="chevron">›</span></span>
+        </button>
+        <div class="hairline inset"></div>
+        <button class="group-row action-row" id="btn-hw-reset">
+          <span class="group-row-title danger-text" data-i18n="btnHwReset">硬件重置 (清空并写回 Flash)</span>
+          <span class="chevron">›</span>
+        </button>
+      </div>
+
+      <!-- Collapsible HID Log Card -->
+      <div class="card log-card hidden" id="log-drawer">
+        <div class="card-head">
+          <h2 class="card-title" data-i18n="logTitle">HID TX/RX 帧日志 (0x4B)</h2>
+          <div class="inline-end">
+            <button class="link-btn" id="btn-log-copy" data-i18n="btnCopy">复制</button>
+            <button class="link-btn" id="btn-log-clear" data-i18n="btnClear">清空</button>
+            <button class="link-btn" id="btn-log-close" data-i18n="btnClose">收起</button>
+          </div>
+        </div>
+        <div class="log-list" id="log-list"></div>
+      </div>
+
+      <!-- Device Info & Disclaimer -->
+      <div class="group-label" data-i18n="groupAbout">设备信息与说明</div>
+      <div class="card grouped-card">
+        <div class="group-row">
+          <span class="group-row-title" data-i18n="infoModel">设备型号</span>
+          <span class="row-value mono">EPZ TP35 Pro</span>
+        </div>
+        <div class="hairline inset"></div>
+        <div class="group-row">
+          <span class="group-row-title">USB VID / PID</span>
+          <span class="row-value mono" id="meta-vidpid">0x3302 : 0x43E6</span>
+        </div>
+        <div class="hairline inset"></div>
+        <div class="group-row">
+          <span class="group-row-title" data-i18n="infoFw">固件版本</span>
+          <span class="row-value mono" id="settings-fw">--</span>
+        </div>
+        <div class="hairline inset"></div>
+        <div class="group-row">
+          <span class="group-row-title" data-i18n="infoScheme">通信方案</span>
+          <span class="row-value mono">TTGK CB · 0x4B · 96kHz</span>
+        </div>
+        <div class="hairline inset"></div>
+        <div class="group-row col">
+          <p class="row-hint" data-i18n="disclaimerText">本项目为非官方、免费、纯本地运行的 WebHID 工具（MIT 开源协议）。不收集账号或遥测数据，所有自定义预设仅保存于浏览器 localStorage，硬件参数直接写入 TP35 Pro 板载存储。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fixed Frosted-Glass iOS Bottom Tab Bar -->
+  <nav class="tabbar" role="tablist">
+    <div class="tabbar-inner">
+      <button class="tabbar-btn active" data-tab="device" role="tab" aria-selected="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="7" y="2.5" width="10" height="19" rx="3.2"/>
+          <circle cx="12" cy="17" r="1"/>
+          <line x1="10" y1="7" x2="14" y2="7"/>
+        </svg>
+        <span data-i18n="tabDevice">设备</span>
+      </button>
+      <button class="tabbar-btn" data-tab="eq" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="5" y1="20" x2="5" y2="14"/><line x1="5" y1="10" x2="5" y2="4"/>
+          <line x1="12" y1="20" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="4"/>
+          <line x1="19" y1="20" x2="19" y2="15"/><line x1="19" y1="11" x2="19" y2="4"/>
+          <circle cx="5" cy="12" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="19" cy="13" r="2"/>
+        </svg>
+        <span data-i18n="tabEq">调音</span>
+      </button>
+      <button class="tabbar-btn" data-tab="settings" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+        </svg>
+        <span data-i18n="tabSettings">设置</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- First-Launch 3-Step Onboarding Sheet -->
+  <div class="sheet-backdrop hidden" id="onboarding-backdrop">
+    <div class="sheet-card" role="dialog" aria-modal="true">
+      <div class="sheet-icon">
+        <img src="assets/icon.svg" alt="TP35 Pro" width="52" height="52" />
+      </div>
+      <h2 class="sheet-title" data-i18n="onbTitle">欢迎使用 TP35 Pro 控制台</h2>
+      <p class="sheet-sub" data-i18n="onbSub">免登录、纯本地 WebHID 调音工具，支持离线与手机通用。</p>
+      <div class="onb-steps">
+        <div class="onb-step">
+          <span class="step-num">1</span>
+          <div>
+            <div class="step-title" data-i18n="onbS1Title">插入 TP35 Pro 小尾巴</div>
+            <div class="step-desc" data-i18n="onbS1Desc">通过 USB-C 连接到 Mac / PC，并确保未同时占用官方调音网页。</div>
+          </div>
+        </div>
+        <div class="onb-step">
+          <span class="step-num">2</span>
+          <div>
+            <div class="step-title" data-i18n="onbS2Title">Chrome / Edge 授权连接</div>
+            <div class="step-desc" data-i18n="onbS2Desc">点击右上角「连接真机」，在浏览器弹窗中选择 TP35 Pro 即可。</div>
+          </div>
+        </div>
+        <div class="onb-step">
+          <span class="step-num">3</span>
+          <div>
+            <div class="step-title" data-i18n="onbS3Title">写入 Flash 断电保存</div>
+            <div class="step-desc" data-i18n="onbS3Desc">调好 10 段 PEQ 或滤波后点击「写入 Flash」，拔下插手机同样生效。</div>
+          </div>
+        </div>
+      </div>
+      <div class="sheet-actions">
+        <button class="pill-btn pill-blue full" id="btn-onb-connect" data-i18n="btnConnect">连接真机</button>
+        <button class="pill-btn pill-neutral full" id="btn-onb-demo" data-i18n="onbTryDemo">先体验演示模式</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic Confirmation Sheet -->
+  <div class="sheet-backdrop hidden" id="modal-backdrop">
+    <div class="sheet-card compact" role="dialog" aria-modal="true">
+      <h3 class="sheet-title" id="modal-title"></h3>
+      <p class="sheet-sub" id="modal-body"></p>
+      <div class="sheet-actions row" id="modal-actions"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
