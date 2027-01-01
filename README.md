@@ -1,95 +1,70 @@
-# TP35 Pro Web（WebHID 免登录离线控制台）
+# TP35 Pro Web — Unofficial WebHID Compatibility & PEQ Utility
 
-纯静态、零构建、零依赖、免登录的 **EPZ TP35 Pro** USB 解码耳放（小尾巴）控制工具。参考 **`FCMHSK/aura-ble-web`** 的 **Apple Human Interface Guidelines (HIG)** 设计标准构建，保留官方 WalkPlay 网页驱动的核心硬件调试能力，支持 **PWA**、**本地一键启动**与 **GitHub Pages 直接部署**。
+> **⚠️ 重要声明 / IMPORTANT NOTICE**
+> 本项目为**非官方、免费、非商业、无广告、无打赏**的个人开源 **WebHID 兼容性测试与本地音频参数调试工具**，仅用于个人已购硬件的本地互操作性与学习研究。
+> 本项目与 **EPZ**、**TTGK Technology**、**深圳市九州电子有限公司（Shenzhen Jiuzhou Electronic Co., Ltd）**、**WalkPlay** 及 **Cirrus Logic** 均无任何隶属、合作、授权、赞助或背书关系。
+>
+> *This is an **unofficial, free, non-commercial, local-only** WebHID compatibility and personal audio EQ utility created solely for personal hardware interoperability and educational testing. It is **not affiliated with, endorsed by, sponsored by, or authorized by** EPZ, TTGK Technology, Shenzhen Jiuzhou Electronic Co., Ltd, WalkPlay, or Cirrus Logic. All trademarks, product names, and model numbers belong to their respective owners and are used strictly for nominative identification of compatible hardware.*
 
-> 所有硬件参数（10 段 PEQ、DAC 工作模式、高低增益、声道平衡、5 种数字滤波、MIC 增益）均直接写入小尾巴板载存储；点击「**写入 Flash**」后，拔下插手机/平板/游戏机依然生效。
+---
 
-## 设计标准与界面架构
+## 免责声明与合规说明（Disclaimer & Legal Notice）
 
-遵循 Apple HIG 风格：
-- **毛玻璃导航栏 + 底部 3 标签栏**：`设备` / `调音` / `设置`
-- **双色主题**：纯黑 OLED 深色模式与干净浅色模式（支持 `跟随系统 / 浅色 / 深色`）
-- **3 款金属机身配色预览**：`曜石黑` / `月光银` / `幻彩渐变`（内联 SVG 精细还原双 `CS43198` 透明视窗、金迹电路与 `3.5mm / 4.4mm` 插孔）
-- **3 步首次使用引导弹窗**：支持一键 `连接真机` 或 `先体验演示模式`
-- **PWA 支持**：内置 `manifest.json` 与 `assets/icon.svg`，可添加到桌面独立窗口运行
-- **纯本地零账号**：无后台、无遥测，自定义预设与外观偏好仅保存在浏览器 `localStorage`（MIT 开源协议）
+1. **非官方与无关联（Non-Affiliation & Nominative Fair Use）**
+   - 本项目为独立编写的开源前端代码（[MIT License](LICENSE)），**不包含任何厂商闭源源码、官方客户端二进制文件、官方固件文件或官方商品宣传图**。
+   - 文中及界面中提及的 `EPZ`、`TP35 Pro`、`CS43198`、`TTGK` 等名称仅用于说明所测试兼容的硬件型号（指示性合理使用）。
+2. **仅限互操作性与本地使用（Interoperability & Local-Only）**
+   - 工具完全在用户本地浏览器中运行，通过 W3C 标准 **WebHID API** 与用户自有 USB 音频外设通信。
+   - **无账号系统、无云端后台、无商业化、无广告、无捐赠收款、无任何用户行为追踪或遥测数据采集**。自定义预设与界面设置仅保存在浏览器本地 `localStorage`。
+   - **不提供任何固件刷写、固件提取、救砖或付费功能破解能力**；如需固件升级或官方售后支持，请务必使用厂商官方渠道。
+3. **硬件风险与听力保护（Hardware Risk & Hearing Safety）**
+   - 通过 WebHID 向硬件 RAM / Flash 写入音频参数存在固有风险。写入 Flash 期间请保持 USB 连接稳定，**切勿中途拔出设备**。
+   - 切换 **High（高增益）**、调节声道平衡或大幅提升 EQ 增益前，**请先将播放设备音量调低**，防止瞬间大声压损伤听力或烧毁耳机单元。
+4. **按“现状”提供与责任豁免（AS-IS / No Warranty）**
+   - 本软件依据 [MIT License](LICENSE) 按“现状（AS IS）”提供，不附带任何明示或暗示的适销性、特定用途适用性或不侵权担保。因使用或无法使用本工具产生的任何硬件损坏、数据丢失、听力损伤或其他直接/间接损失，作者及贡献者均不承担任何法律或经济责任。
+5. **权利人通知与快速处理（Rights-Holder Takedown Policy）**
+   - 如任何商标权人、著作权人或相关厂商认为本仓库中的任何文字、名称、技术描述或示意图涉及侵权或不适，请直接通过 **GitHub Issue** 联系维护者，核实后将在第一时间无条件修改或移除相关内容。
 
-## 主要功能
+完整中英双语法律声明与协议归属请参阅 [NOTICE.md](NOTICE.md)。
 
-1. **设备页（`设备`）**
-   - **硬件 Hero Stage**：机身状态实时展示 + 环形增益/模式仪表 + 一键 `写入 Flash` + 机身外观切换
-   - **DAC 硬件输出**：`Class-H`（省电）/ `Class-AB`（高性能）、`Low` / `High` 增益、左右声道平衡（`±15 dB`）
-   - **5 格数字滤波器选择器**：`FAST-LL` / `FAST-PC` / `SLOW-LL` / `SLOW-PC` / `NON OS` + 随主题自适应的频响滚降 / 脉冲响应图示
-   - **快捷 EQ 预设条**：一键切换试听并直达调音页
-2. **调音页（`调音`）**
-   - **交互式频响曲线画布**：支持直接拖拽节点调整频点与增益，总增益 `Pre-Gain (-16 ~ +6 dB)`
-   - **实时 RAM 试听开关** + **`写入硬件 Flash`**（带进度条，提交 RAM 后等待 `1000ms` 固化写入 Flash）
-   - **10 段精调**：横向 10 段胶囊选择器 + 单段精调面板（`PK / LS / HS / LP / HP`）+ 可折叠「展开全部 10 段」总览表
-   - **预设与导入导出**：内置 `Standard` / `CSGO` / `HiFi Music` 实测参数及游戏/Hi-Fi 曲线、本地自定义预设（Tag ID `100..250`）、**AutoEQ / EqualizerAPO `.txt`** 与 **JSON** 导入/导出、可选 WalkPlay 官方接口免登录同步
-   - **声学测试与本地试听**：粉红噪声、白噪声、20–20kHz 扫频、左右声道、1kHz 正弦波及本地 MP3/WAV/FLAC 播放
-3. **设置页（`设置`）**
-   - **外观与机身配色**：3 色机身金属色板、主题切换（跟随系统 / 浅色 / 深色）、中英双语切换
-   - **麦克风与监听**：MIC 增益偏置（`-15 ~ +15`，支持实时应用与写入 Flash）、本地 Web Audio 左右声道电平监听、AI ENC 不支持提示
-   - **连接与调试**：演示模式开关、使用引导、可折叠 **HID TX/RX 十六进制协议日志**（支持复制/清空）、硬件重置确认弹窗
-   - **设备信息与免责声明**：型号、VID/PID、固件版本、通信方案与开源声明
+---
 
-## 浏览器要求
+## 功能概览
 
-- 必须使用支持 **WebHID** 的 Chromium 内核浏览器（**Google Chrome** 或 **Microsoft Edge**）。
-- 必须通过 `http://127.0.0.1` / `http://localhost` 或 `https://` 访问（**不要**直接以 `file://` 方式打开 `index.html`）。
+纯静态、零构建、零外部依赖（支持离线运行与 PWA 桌面安装）：
 
-## 本地使用
+- **设备页（`设备`）**：深/浅双色自适应高清示意图、实时模式/增益仪表、DAC 工作模式（`Class-H / Class-AB`）、输出增益（`Low / High`）、左右声道平衡（`±15 dB`）、5 种 DAC 数字滤波器（`FAST-LL / FAST-PC / SLOW-LL / SLOW-PC / NON OS`）及滤波响应图示、快捷预设条。
+- **调音页（`调音`）**：10 段硬件 PEQ（`96 kHz` DSP，支持 `PK / LS / HS / LP / HP` 与节点拖拽）、总增益 `Pre-Gain (-16 ~ +6 dB)`、RAM 实时试听与 Flash 持久化写入、本地自定义预设、`AutoEQ / EqualizerAPO (.txt)` 与 `JSON` 导入导出、纯 Web Audio 声学测试信号与本地音频试听。
+- **设置页（`设置`）**：主题（跟随系统 / 浅色 / 深色）、中英双语切换、麦克风增益偏置与本地 Web Audio 电平监听、无硬件演示模式（Demo Mode）、可折叠 WebHID TX/RX 帧调试日志、硬件重置。
 
-### 方式 1：macOS 双击启动（推荐）
-直接双击 `start.command`（或在终端运行 `./start.command`），自动寻找空闲端口启动服务并打开 Chrome/Edge。
+---
 
-### 方式 2：命令行启动
-```bash
-cd TP35Pro-Controller
-python3 -m http.server 8765 --bind 127.0.0.1
-```
-在 Chrome / Edge 打开 `http://127.0.0.1:8765/`。
+## 浏览器与运行要求
 
-## 部署到 GitHub Pages（零构建，3 步）
+- 需使用支持 **WebHID API** 的 Chromium 内核浏览器（**Google Chrome** 或 **Microsoft Edge**）。
+- WebHID 要求安全上下文（`https://` 或 `http://127.0.0.1` / `http://localhost`），**不可**直接以 `file://` 打开。
 
-1. 在 GitHub 新建仓库（如 `tp35pro-web`），推送到 `main` 分支：
-   ```bash
-   git add .
-   git commit -m "Initial commit: TP35 Pro Web (Apple HIG)"
-   git remote add origin https://github.com/<你的用户名>/tp35pro-web.git
-   git push -u origin main
-   ```
-2. 进入仓库 **Settings → Pages → Build and deployment**，选择 **Source: Deploy from a branch (`main` / root)** 或 **GitHub Actions**（已内置 `.github/workflows/pages.yml`）。
-3. 部署完成后访问 `https://<你的用户名>.github.io/tp35pro-web/` 即可免登录控制 `TP35 Pro`。
+### 本地运行
+- **macOS 一键启动**：双击 [start.command](start.command)（自动查找空闲端口并打开 Chrome/Edge）。
+- **命令行启动**：
+  ```bash
+  python3 -m http.server 8765 --bind 127.0.0.1
+  ```
+  然后在 Chrome / Edge 打开 `http://127.0.0.1:8765/`。
 
-## 运行单元测试
+### GitHub Pages 部署
+纯静态根目录结构，无需任何构建流程：
+1. 推送至 GitHub 仓库 `main` 分支；
+2. 打开 **Settings → Pages → Build and deployment**，选择 **Source: Deploy from a branch (`main` / `/ (root)`)** 并保存即可。
 
+### 单元测试
 ```bash
 node tests/protocol.test.mjs
 ```
 
-## TP35 Pro WebHID 协议速查（Report ID `0x4B` / 75）
+---
 
-| 设备信息 | 数值 |
-|---|---|
-| VID / PID | `0x3302` / `0x43E6` |
-| Usage Page | `0xFF01` |
-| Report ID | `0x4B` (`75`) |
-| 芯片方案 | TTGK / WalkPlay `CB` (`SchemeNo = 16`) |
-| DSP 采样率 | `96000 Hz` |
+## 开源许可与致谢
 
-| 功能 | 方向 | 指令帧 |
-|---|---|---|
-| 固件版本 | 读 | `[0x80, 0x0C]` |
-| 当前 EQ Tag ID | 读 | `[0x80, 0x09, 0x00]` |
-| 写入 PEQ 频段 (0..9) | 写 | 36 字节 `[0x01, 0x09, 0x18, 0x00, idx, 0x00, 0x00, biquad×20, freqLE×2, Q8.8×2, Gain8.8×2, type, offset, tagId]` |
-| 设置 Pre-Gain (`-16..+6`) | 写 | `[0x01, 0x03, 0x02, 0x00, offset & 0xFF]` |
-| 提交到 RAM | 写 | `[0x01, 0x0A, 0x04, 0x00, 0x00, 0xFF, 0xFF]` |
-| 固化写入 Flash | 写 | `[0x01, 0x01, 0x00]`（RAM 提交后等待 `1000ms`） |
-| DAC 数字滤波器 (`1..5`) | 读 / 写 | `[0x80, 0x11]` / `[0x01, 0x11, 0x01, code]` |
-| DAC 工作模式 (`0`=H, `1`=AB) | 读 / 写 | `[0x80, 0x1D]` / `[0x01, 0x1D, 0x01, mode]` |
-| 输出增益 (`0`=Low, `1`=High) | 读 / 写 | `[0x80, 0x19]` / `[0x01, 0x19, 0x01, mode]` |
-| 声道平衡 | 读 / 写 | `[0x80, 0x16, 0x02, ch, 0x00]` / `[0x01, 0x16, 0x04, ch, rst, (-atten)&0xFF, 0x00]` |
-| MIC 偏置 (`-15..+15`) | 读 / 写 | `[0x80, 0x02, 0x00]` / `[0x01, 0x02, 0x02, 0x80, offset & 0xFF]` |
-
-> 注：TP35 Pro 固件在读取 MIC Offset (`0x02`) 与 EQ Offset (`0x03`) 时存在 `0x02 ↔ 0x03` 响应命令号互换现象，协议解析器已兼容处理并在日志中标注。
+- 源代码采用 [MIT License](LICENSE) 开源。
+- 音频参数均衡器（Biquad）算法基于公开标准的 Audio EQ Cookbook 数学公式；USB HID 互操作帧格式参考开源社区公开资料（如 `devicePEQ`、`dongleCTRL` 等社区讨论），独立重新实现。

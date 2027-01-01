@@ -1,5 +1,5 @@
 /**
- * Built-in presets, localStorage persistence, and optional official WalkPlay API sync.
+ * Built-in presets and localStorage persistence (100% offline local-only).
  */
 
 import { FILTER_TYPES, createDefaultBands, sanitizeBand } from './biquad.js';
@@ -7,7 +7,6 @@ import { FILTER_TYPES, createDefaultBands, sanitizeBand } from './biquad.js';
 const STORAGE_CUSTOM_KEY = 'tp35pro_custom_presets_v1';
 const STORAGE_TAG_CACHE_KEY = 'tp35pro_tag_cache_v1';
 const STORAGE_PREFS_KEY = 'tp35pro_prefs_v1';
-const WALKPLAY_XOR_KEY = 'd2Fsa3BsYXlAMjAyNS4uLw==';
 
 function makeBands(freqs, qs, gains, types = null) {
   return freqs.map((freq, i) =>
@@ -260,69 +259,4 @@ export function savePrefs(prefs) {
   } catch {
     // ignore
   }
-}
-
-/* -------------------- Official WalkPlay API Optional Sync -------------------- */
-
-function decryptWalkPlayPayload(b64) {
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) {
-    bytes[i] = bin.charCodeAt(i) ^ WALKPLAY_XOR_KEY.charCodeAt(i % WALKPLAY_XOR_KEY.length);
-  }
-  return new TextDecoder('utf-8').decode(bytes);
-}
-
-/**
- * Optional browser fetch to WalkPlay's public product EQ endpoint.
- * Falls back cleanly if CORS or offline blocks the request.
- */
-export async function syncOfficialPresets() {
-  const res = await fetch('https://walkplay-api.szwalkplay.com/api/v3/eq/queryEQListByPidAndVid', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ pid: '0x43E6', vid: '0x3302' }),
-  });
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status}`);
-  }
-  const text = await res.text();
-  let payload;
-  try {
-    const json = JSON.parse(text);
-    if (typeof json?.data === 'string') {
-      payload = JSON.parse(decryptWalkPlayPayload(json.data));
-    } else {
-      payload = json?.data ?? json;
-    }
-  } catch {
-    payload = JSON.parse(decryptWalkPlayPayload(text.trim().replace(/^"|"$/g, '')));
-  }
-
-  const list = Array.isArray(payload) ? payload : payload?.list || payload?.rows || [];
-  if (!Array.isArray(list) || list.length === 0) {
-    throw new Error('接口返回为空');
-  }
-
-  return list.map((item, idx) => {
-    const tagId = Number(item.tag ?? item.Tag ?? item.id ?? idx + 1);
-    const name = String(item.titleEn || item.TitleEn || item.name || item.title || `Preset ${tagId}`);
-    const nameZh = String(item.titleZh || item.TitleZh || item.title || name);
-    const offset = Number(item.offset ?? item.Offset ?? item.eqOffset ?? 0);
-    let bands = createDefaultBands();
-
-    const rawList = item.eqList || item.eq_list || item.eqParam || item.params;
-    if (Array.isArray(rawList) && rawList.length > 0) {
-      bands = rawList.slice(0, 10).map((b) =>
-        sanitizeBand({
-          freq: b.freq ?? b.frequency ?? b.f ?? 1000,
-          q: b.q ?? b.Q ?? 0.75,
-          gain: b.gain ?? b.Gain ?? b.g ?? 0,
-          filterType: b.filterType ?? b.type ?? FILTER_TYPES.PK,
-        })
-      );
-      while (bands.length < 10) bands.push(createDefaultBands()[bands.length]);
-    }
-    return { tagId, name, nameZh, category: 'def', verified: true, offset, bands };
-  });
 }

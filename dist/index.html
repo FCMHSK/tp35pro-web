@@ -1917,13 +1917,6 @@ html[data-theme="dark"] .seg-btn.active {
             </div>
             <input type="file" id="input-import-json" accept=".json,application/json" class="hidden" />
           </div>
-          <div class="hairline"></div>
-          <div class="io-row col">
-            <div class="io-title" data-i18n="ioSyncTitle">可选：从 WalkPlay 同步官方预设</div>
-            <div class="io-sub" data-i18n="ioSyncHint">免登录拉取官方服务器上的 TP35 Pro 预设列表；若被跨域拦截或离线则保留本地预设。</div>
-            <button class="pill-btn pill-neutral btn-sm mt-xs" id="btn-sync-official" data-i18n="btnSyncOfficial">同步官方预设</button>
-            <div class="sync-status" id="sync-status"></div>
-          </div>
         </div>
       </div>
 
@@ -2086,7 +2079,10 @@ html[data-theme="dark"] .seg-btn.active {
         </div>
         <div class="hairline inset"></div>
         <div class="group-row col">
-          <p class="row-hint" data-i18n="disclaimerText">本项目为非官方、免费、纯本地运行的 WebHID 工具（MIT 开源协议）。不收集账号或遥测数据，所有自定义预设仅保存于浏览器 localStorage，硬件参数直接写入 TP35 Pro 板载存储。</p>
+          <div class="group-row-title" data-i18n="disclaimerTitle">免责声明</div>
+          <p class="row-hint" data-i18n="disclaimerText">本项目为非官方、免费、非商业的纯本地 WebHID 工具（MIT 开源协议），与 EPZ、TTGK Technology 及 WalkPlay 均无任何关联或授权关系。</p>
+          <p class="row-hint" data-i18n="disclaimerPrivacy">不设账号、无后台、无广告、无遥测数据，且全程零外部网络请求；自定义预设与偏好仅保存在浏览器 localStorage 中。</p>
+          <p class="row-hint" data-i18n="disclaimerSafety">硬件参数直接写入 TP35 Pro 板载存储，写入 Flash 时请勿拔线；切换 High 高增益或大幅提升 EQ 前请先调低音量以保护听力与耳机。软件按“现状（AS IS）”提供，使用风险自担。</p>
         </div>
       </div>
     </section>
@@ -3207,14 +3203,13 @@ class TP35ProController {
 
 /* ===== presets.js ===== */
 /**
- * Built-in presets, localStorage persistence, and optional official WalkPlay API sync.
+ * Built-in presets and localStorage persistence (100% offline local-only).
  */
 
 
 const STORAGE_CUSTOM_KEY = 'tp35pro_custom_presets_v1';
 const STORAGE_TAG_CACHE_KEY = 'tp35pro_tag_cache_v1';
 const STORAGE_PREFS_KEY = 'tp35pro_prefs_v1';
-const WALKPLAY_XOR_KEY = 'd2Fsa3BsYXlAMjAyNS4uLw==';
 
 function makeBands(freqs, qs, gains, types = null) {
   return freqs.map((freq, i) =>
@@ -3467,71 +3462,6 @@ function savePrefs(prefs) {
   } catch {
     // ignore
   }
-}
-
-/* -------------------- Official WalkPlay API Optional Sync -------------------- */
-
-function decryptWalkPlayPayload(b64) {
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) {
-    bytes[i] = bin.charCodeAt(i) ^ WALKPLAY_XOR_KEY.charCodeAt(i % WALKPLAY_XOR_KEY.length);
-  }
-  return new TextDecoder('utf-8').decode(bytes);
-}
-
-/**
- * Optional browser fetch to WalkPlay's public product EQ endpoint.
- * Falls back cleanly if CORS or offline blocks the request.
- */
-async function syncOfficialPresets() {
-  const res = await fetch('https://walkplay-api.szwalkplay.com/api/v3/eq/queryEQListByPidAndVid', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ pid: '0x43E6', vid: '0x3302' }),
-  });
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status}`);
-  }
-  const text = await res.text();
-  let payload;
-  try {
-    const json = JSON.parse(text);
-    if (typeof json?.data === 'string') {
-      payload = JSON.parse(decryptWalkPlayPayload(json.data));
-    } else {
-      payload = json?.data ?? json;
-    }
-  } catch {
-    payload = JSON.parse(decryptWalkPlayPayload(text.trim().replace(/^"|"$/g, '')));
-  }
-
-  const list = Array.isArray(payload) ? payload : payload?.list || payload?.rows || [];
-  if (!Array.isArray(list) || list.length === 0) {
-    throw new Error('接口返回为空');
-  }
-
-  return list.map((item, idx) => {
-    const tagId = Number(item.tag ?? item.Tag ?? item.id ?? idx + 1);
-    const name = String(item.titleEn || item.TitleEn || item.name || item.title || `Preset ${tagId}`);
-    const nameZh = String(item.titleZh || item.TitleZh || item.title || name);
-    const offset = Number(item.offset ?? item.Offset ?? item.eqOffset ?? 0);
-    let bands = createDefaultBands();
-
-    const rawList = item.eqList || item.eq_list || item.eqParam || item.params;
-    if (Array.isArray(rawList) && rawList.length > 0) {
-      bands = rawList.slice(0, 10).map((b) =>
-        sanitizeBand({
-          freq: b.freq ?? b.frequency ?? b.f ?? 1000,
-          q: b.q ?? b.Q ?? 0.75,
-          gain: b.gain ?? b.Gain ?? b.g ?? 0,
-          filterType: b.filterType ?? b.type ?? FILTER_TYPES.PK,
-        })
-      );
-      while (bands.length < 10) bands.push(createDefaultBands()[bands.length]);
-    }
-    return { tagId, name, nameZh, category: 'def', verified: true, offset, bands };
-  });
 }
 
 
@@ -4377,9 +4307,6 @@ const I18N = {
     ioApoSub: '兼容 Squiglink / AutoEQ 导出格式',
     ioJsonTitle: '本地预设备份 (JSON)',
     ioJsonSub: '备份或迁移全部自定义预设',
-    ioSyncTitle: '可选：从 WalkPlay 同步官方预设',
-    ioSyncHint: '免登录拉取官方服务器上的 TP35 Pro 预设列表；若被跨域拦截或离线则保留本地预设。',
-    btnSyncOfficial: '同步官方预设',
     btnImport: '导入',
     btnExport: '导出',
     sigTitle: '声学测试与本地试听',
@@ -4427,7 +4354,10 @@ const I18N = {
     infoModel: '设备型号',
     infoFw: '固件版本',
     infoScheme: '通信方案',
-    disclaimerText: '本项目为非官方、免费、纯本地运行的 WebHID 工具（MIT 开源协议）。不收集账号或遥测数据，所有自定义预设仅保存于浏览器 localStorage，硬件参数直接写入 TP35 Pro 板载存储。',
+    disclaimerTitle: '免责声明',
+    disclaimerText: '本项目为非官方、免费、非商业的纯本地 WebHID 工具（MIT 开源协议），与 EPZ、TTGK Technology 及 WalkPlay 均无任何关联或授权关系。',
+    disclaimerPrivacy: '不设账号、无后台、无广告、无遥测数据，且全程零外部网络请求；自定义预设与偏好仅保存在浏览器 localStorage 中。',
+    disclaimerSafety: '硬件参数直接写入 TP35 Pro 板载存储，写入 Flash 时请勿拔线；切换 High 高增益或大幅提升 EQ 前请先调低音量以保护听力与耳机。软件按“现状（AS IS）”提供，使用风险自担。',
     tabDevice: '设备',
     tabEq: '调音',
     tabSettings: '设置',
@@ -4508,9 +4438,6 @@ const I18N = {
     ioApoSub: 'Compatible with Squiglink / AutoEQ',
     ioJsonTitle: 'Local Backup (JSON)',
     ioJsonSub: 'Export or restore all custom presets',
-    ioSyncTitle: 'Optional: Sync from WalkPlay API',
-    ioSyncHint: 'Fetches official TP35 Pro presets without login; falls back cleanly if blocked.',
-    btnSyncOfficial: 'Sync Official',
     btnImport: 'Import',
     btnExport: 'Export',
     sigTitle: 'Test Signals & Audio',
@@ -4558,7 +4485,10 @@ const I18N = {
     infoModel: 'Model',
     infoFw: 'Firmware',
     infoScheme: 'Protocol',
-    disclaimerText: 'Unofficial, free, local-only WebHID tool (MIT License). No accounts or telemetry; custom presets stay in browser localStorage and device settings write directly to TP35 Pro.',
+    disclaimerTitle: 'Disclaimer',
+    disclaimerText: 'Unofficial, free, non-commercial local WebHID tool (MIT License). Not affiliated with, endorsed by, or authorized by EPZ, TTGK Technology, or WalkPlay.',
+    disclaimerPrivacy: 'No accounts, no backend, no ads, no telemetry, and zero external network requests. Custom presets and preferences stay strictly in browser localStorage.',
+    disclaimerSafety: 'Settings write directly to TP35 Pro hardware memory. Do not unplug during Flash writes. Lower system volume before switching to High gain or boosting EQ to protect your hearing and earphones. Provided "AS IS" without warranty.',
     tabDevice: 'Device',
     tabEq: 'EQ',
     tabSettings: 'Settings',
@@ -5472,19 +5402,6 @@ function bindEvents() {
       toast('Invalid JSON', 'error');
     }
     e.target.value = '';
-  };
-
-  $('#btn-sync-official').onclick = async () => {
-    $('#sync-status').textContent = '...';
-    try {
-      const synced = await syncOfficialPresets();
-      state.defPresets = synced;
-      renderPresets();
-      renderQuickPresets();
-      $('#sync-status').textContent = `${synced.length} presets synced`;
-    } catch (err) {
-      $('#sync-status').textContent = `Offline / CORS: ${err.message}`;
-    }
   };
 
   // Acoustic test signals

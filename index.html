@@ -369,13 +369,6 @@
             </div>
             <input type="file" id="input-import-json" accept=".json,application/json" class="hidden" />
           </div>
-          <div class="hairline"></div>
-          <div class="io-row col">
-            <div class="io-title" data-i18n="ioSyncTitle">可选：从 WalkPlay 同步官方预设</div>
-            <div class="io-sub" data-i18n="ioSyncHint">免登录拉取官方服务器上的 TP35 Pro 预设列表；若被跨域拦截或离线则保留本地预设。</div>
-            <button class="pill-btn pill-neutral btn-sm mt-xs" id="btn-sync-official" data-i18n="btnSyncOfficial">同步官方预设</button>
-            <div class="sync-status" id="sync-status"></div>
-          </div>
         </div>
       </div>
 
@@ -538,7 +531,10 @@
         </div>
         <div class="hairline inset"></div>
         <div class="group-row col">
-          <p class="row-hint" data-i18n="disclaimerText">本项目为非官方、免费、纯本地运行的 WebHID 工具（MIT 开源协议）。不收集账号或遥测数据，所有自定义预设仅保存于浏览器 localStorage，硬件参数直接写入 TP35 Pro 板载存储。</p>
+          <div class="group-row-title" data-i18n="disclaimerTitle">免责声明</div>
+          <p class="row-hint" data-i18n="disclaimerText">本项目为非官方、免费、非商业的纯本地 WebHID 工具（MIT 开源协议），与 EPZ、TTGK Technology 及 WalkPlay 均无任何关联或授权关系。</p>
+          <p class="row-hint" data-i18n="disclaimerPrivacy">不设账号、无后台、无广告、无遥测数据，且全程零外部网络请求；自定义预设与偏好仅保存在浏览器 localStorage 中。</p>
+          <p class="row-hint" data-i18n="disclaimerSafety">硬件参数直接写入 TP35 Pro 板载存储，写入 Flash 时请勿拔线；切换 High 高增益或大幅提升 EQ 前请先调低音量以保护听力与耳机。软件按“现状（AS IS）”提供，使用风险自担。</p>
         </div>
       </div>
     </section>

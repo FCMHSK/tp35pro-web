@@ -23,7 +23,6 @@ import {
   nextCustomTagId,
   saveCustomPresets,
   savePrefs,
-  syncOfficialPresets,
 } from './presets.js';
 import { DACFilterChart, EQChart, getBandColor } from './chart.js';
 import { MicMonitor, TestSignalPlayer } from './audioTest.js';
@@ -84,9 +83,6 @@ const I18N = {
     ioApoSub: '兼容 Squiglink / AutoEQ 导出格式',
     ioJsonTitle: '本地预设备份 (JSON)',
     ioJsonSub: '备份或迁移全部自定义预设',
-    ioSyncTitle: '可选：从 WalkPlay 同步官方预设',
-    ioSyncHint: '免登录拉取官方服务器上的 TP35 Pro 预设列表；若被跨域拦截或离线则保留本地预设。',
-    btnSyncOfficial: '同步官方预设',
     btnImport: '导入',
     btnExport: '导出',
     sigTitle: '声学测试与本地试听',
@@ -134,7 +130,10 @@ const I18N = {
     infoModel: '设备型号',
     infoFw: '固件版本',
     infoScheme: '通信方案',
-    disclaimerText: '本项目为非官方、免费、纯本地运行的 WebHID 工具（MIT 开源协议）。不收集账号或遥测数据，所有自定义预设仅保存于浏览器 localStorage，硬件参数直接写入 TP35 Pro 板载存储。',
+    disclaimerTitle: '免责声明',
+    disclaimerText: '本项目为非官方、免费、非商业的纯本地 WebHID 工具（MIT 开源协议），与 EPZ、TTGK Technology 及 WalkPlay 均无任何关联或授权关系。',
+    disclaimerPrivacy: '不设账号、无后台、无广告、无遥测数据，且全程零外部网络请求；自定义预设与偏好仅保存在浏览器 localStorage 中。',
+    disclaimerSafety: '硬件参数直接写入 TP35 Pro 板载存储，写入 Flash 时请勿拔线；切换 High 高增益或大幅提升 EQ 前请先调低音量以保护听力与耳机。软件按“现状（AS IS）”提供，使用风险自担。',
     tabDevice: '设备',
     tabEq: '调音',
     tabSettings: '设置',
@@ -215,9 +214,6 @@ const I18N = {
     ioApoSub: 'Compatible with Squiglink / AutoEQ',
     ioJsonTitle: 'Local Backup (JSON)',
     ioJsonSub: 'Export or restore all custom presets',
-    ioSyncTitle: 'Optional: Sync from WalkPlay API',
-    ioSyncHint: 'Fetches official TP35 Pro presets without login; falls back cleanly if blocked.',
-    btnSyncOfficial: 'Sync Official',
     btnImport: 'Import',
     btnExport: 'Export',
     sigTitle: 'Test Signals & Audio',
@@ -265,7 +261,10 @@ const I18N = {
     infoModel: 'Model',
     infoFw: 'Firmware',
     infoScheme: 'Protocol',
-    disclaimerText: 'Unofficial, free, local-only WebHID tool (MIT License). No accounts or telemetry; custom presets stay in browser localStorage and device settings write directly to TP35 Pro.',
+    disclaimerTitle: 'Disclaimer',
+    disclaimerText: 'Unofficial, free, non-commercial local WebHID tool (MIT License). Not affiliated with, endorsed by, or authorized by EPZ, TTGK Technology, or WalkPlay.',
+    disclaimerPrivacy: 'No accounts, no backend, no ads, no telemetry, and zero external network requests. Custom presets and preferences stay strictly in browser localStorage.',
+    disclaimerSafety: 'Settings write directly to TP35 Pro hardware memory. Do not unplug during Flash writes. Lower system volume before switching to High gain or boosting EQ to protect your hearing and earphones. Provided "AS IS" without warranty.',
     tabDevice: 'Device',
     tabEq: 'EQ',
     tabSettings: 'Settings',
@@ -1179,19 +1178,6 @@ function bindEvents() {
       toast('Invalid JSON', 'error');
     }
     e.target.value = '';
-  };
-
-  $('#btn-sync-official').onclick = async () => {
-    $('#sync-status').textContent = '...';
-    try {
-      const synced = await syncOfficialPresets();
-      state.defPresets = synced;
-      renderPresets();
-      renderQuickPresets();
-      $('#sync-status').textContent = `${synced.length} presets synced`;
-    } catch (err) {
-      $('#sync-status').textContent = `Offline / CORS: ${err.message}`;
-    }
   };
 
   // Acoustic test signals
